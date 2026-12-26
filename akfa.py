@@ -32,9 +32,17 @@ def get_price(url):
 
 
 def save(rows):
-    df = pd.DataFrame(rows)
-    df.to_csv(CSV_PATH, mode="a", header=not CSV_PATH.exists(), index=False)
-    pd.read_csv(CSV_PATH).to_excel(XLSX_PATH, index=False)
+    pd.DataFrame(rows).to_csv(CSV_PATH, mode="a", header=not CSV_PATH.exists(), index=False)
+    collected = pd.read_csv(CSV_PATH)
+
+    with pd.ExcelWriter(XLSX_PATH) as writer:
+        collected.groupby("material").tail(1).to_excel(writer, sheet_name="Latest", index=False)
+        collected.to_excel(writer, sheet_name="Collected", index=False)
+
+        for name in ("aluminium", "polyvinyl"):
+            path = FOLDER / f"{name}.csv"
+            if path.exists() and path.stat().st_size > 0:
+                pd.read_csv(path).to_excel(writer, sheet_name=name, index=False)
 
 
 def main():
